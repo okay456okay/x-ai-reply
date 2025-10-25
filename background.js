@@ -112,6 +112,16 @@ class AIAPIService {
             return this.buildOpenAIRequest(prompt, model, apiBase, apiKey);
         } else if (apiBase.includes('anthropic.com') || apiBase.includes('api.anthropic.com')) {
             return this.buildClaudeRequest(prompt, model, apiBase, apiKey);
+        } else if (apiBase.includes('x.ai') || apiBase.includes('api.x.ai')) {
+            return this.buildGrokRequest(prompt, model, apiBase, apiKey);
+        } else if (apiBase.includes('generativelanguage.googleapis.com')) {
+            return this.buildGeminiRequest(prompt, model, apiBase, apiKey);
+        } else if (apiBase.includes('deepseek.com') || apiBase.includes('api.deepseek.com')) {
+            return this.buildDeepSeekRequest(prompt, model, apiBase, apiKey);
+        } else if (apiBase.includes('moonshot.cn') || apiBase.includes('api.moonshot.cn')) {
+            return this.buildKimiRequest(prompt, model, apiBase, apiKey);
+        } else if (apiBase.includes('volces.com') || apiBase.includes('ark.cn-beijing.volces.com')) {
+            return this.buildDoubaoRequest(prompt, model, apiBase, apiKey);
         } else if (apiBase.includes('dashscope.aliyuncs.com')) {
             return this.buildQwenRequest(prompt, model, apiBase, apiKey);
         } else {
@@ -167,8 +177,135 @@ class AIAPIService {
         return { url, headers, body };
     }
     
+    buildGrokRequest(prompt, model, apiBase, apiKey) {
+        const url = `${apiBase}/chat/completions`;
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+        };
+        
+        const body = {
+            model: model,
+            messages: [
+                {
+                    role: 'user',
+                    content: prompt
+                }
+            ],
+            max_tokens: 500,
+            temperature: 0.7,
+            top_p: 1,
+            frequency_penalty: 0,
+            presence_penalty: 0
+        };
+        
+        return { url, headers, body };
+    }
+    
+    buildGeminiRequest(prompt, model, apiBase, apiKey) {
+        const url = `${apiBase}/models/${model}:generateContent?key=${apiKey}`;
+        const headers = {
+            'Content-Type': 'application/json'
+        };
+        
+        const body = {
+            contents: [
+                {
+                    parts: [
+                        {
+                            text: prompt
+                        }
+                    ]
+                }
+            ],
+            generationConfig: {
+                maxOutputTokens: 500,
+                temperature: 0.7,
+                topP: 1,
+                topK: 1
+            }
+        };
+        
+        return { url, headers, body };
+    }
+    
+    buildDeepSeekRequest(prompt, model, apiBase, apiKey) {
+        const url = `${apiBase}/chat/completions`;
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+        };
+        
+        const body = {
+            model: model,
+            messages: [
+                {
+                    role: 'user',
+                    content: prompt
+                }
+            ],
+            max_tokens: 500,
+            temperature: 0.7,
+            top_p: 1,
+            frequency_penalty: 0,
+            presence_penalty: 0
+        };
+        
+        return { url, headers, body };
+    }
+    
+    buildKimiRequest(prompt, model, apiBase, apiKey) {
+        const url = `${apiBase}/chat/completions`;
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+        };
+        
+        const body = {
+            model: model,
+            messages: [
+                {
+                    role: 'user',
+                    content: prompt
+                }
+            ],
+            max_tokens: 500,
+            temperature: 0.7,
+            top_p: 1,
+            frequency_penalty: 0,
+            presence_penalty: 0
+        };
+        
+        return { url, headers, body };
+    }
+    
+    buildDoubaoRequest(prompt, model, apiBase, apiKey) {
+        const url = `${apiBase}/chat/completions`;
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+        };
+        
+        const body = {
+            model: model,
+            messages: [
+                {
+                    role: 'user',
+                    content: prompt
+                }
+            ],
+            max_tokens: 500,
+            temperature: 0.7,
+            top_p: 1,
+            frequency_penalty: 0,
+            presence_penalty: 0
+        };
+        
+        return { url, headers, body };
+    }
+    
     buildQwenRequest(prompt, model, apiBase, apiKey) {
-        const url = `${apiBase}/api/v1/services/aigc/text-generation/generation`;
+        const url = `${apiBase}/services/aigc/text-generation/generation`;
         const headers = {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${apiKey}`
@@ -199,6 +336,16 @@ class AIAPIService {
                 return result.choices[0].message.content.trim();
             } else if (apiBase.includes('anthropic.com') || apiBase.includes('api.anthropic.com')) {
                 return result.content[0].text.trim();
+            } else if (apiBase.includes('x.ai') || apiBase.includes('api.x.ai')) {
+                return result.choices[0].message.content.trim();
+            } else if (apiBase.includes('generativelanguage.googleapis.com')) {
+                return result.candidates[0].content.parts[0].text.trim();
+            } else if (apiBase.includes('deepseek.com') || apiBase.includes('api.deepseek.com')) {
+                return result.choices[0].message.content.trim();
+            } else if (apiBase.includes('moonshot.cn') || apiBase.includes('api.moonshot.cn')) {
+                return result.choices[0].message.content.trim();
+            } else if (apiBase.includes('volces.com') || apiBase.includes('ark.cn-beijing.volces.com')) {
+                return result.choices[0].message.content.trim();
             } else if (apiBase.includes('dashscope.aliyuncs.com')) {
                 return result.output.text.trim();
             } else {
@@ -209,6 +356,8 @@ class AIAPIService {
                     return result.content[0].text.trim();
                 } else if (result.output && result.output.text) {
                     return result.output.text.trim();
+                } else if (result.candidates && result.candidates[0] && result.candidates[0].content) {
+                    return result.candidates[0].content.parts[0].text.trim();
                 } else {
                     throw new Error('无法解析API响应格式');
                 }

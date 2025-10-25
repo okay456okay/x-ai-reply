@@ -5,8 +5,9 @@
 ## 功能特性
 
 - 🤖 自动获取X帖子的正文内容和所有回复
-- 🎯 支持多种AI大模型（OpenAI、Claude、通义千问等）
+- 🎯 支持多种AI大模型（OpenAI、Claude、Grok、Google Gemini、DeepSeek、Kimi、豆包、通义千问等）
 - ⚙️ 可自定义API Key、API Base URL和提示词
+- 🔧 智能提供商选择，自动填写API Base和模型列表
 - 📱 响应式设计，支持桌面和移动端
 - 🎨 美观的浮动按钮和模态框界面
 - 📊 实时显示生成进度
@@ -22,24 +23,33 @@
 
 ## 配置说明
 
-### 1. API Key
-- 支持OpenAI、Claude、通义千问等主流AI模型
+### 1. AI提供商选择
+选择AI提供商后会自动填写对应的API Base和模型列表：
+
+- **OpenAI**: GPT-3.5 Turbo, GPT-4, GPT-4 Turbo, GPT-4o, GPT-4o Mini
+- **Claude (Anthropic)**: Claude 3 Sonnet, Claude 3 Opus, Claude 3 Haiku, Claude 3.5 Sonnet
+- **Grok (xAI)**: Grok Beta, Grok-2
+- **Google Gemini**: Gemini Pro, Gemini Pro Vision, Gemini 1.5 Pro, Gemini 1.5 Flash
+- **DeepSeek**: DeepSeek Chat, DeepSeek Coder, DeepSeek Reasoner
+- **Kimi (月之暗面)**: Kimi 8K, Kimi 32K, Kimi 128K
+- **豆包 (字节跳动)**: 豆包 Pro, 豆包 Lite
+- **通义千问 (阿里云)**: 通义千问 Turbo, Plus, Max, 2.5 72B
+- **自定义**: 手动输入API Base和模型名称
+
+### 2. API Key
+- 支持所有主流AI模型的API Key
 - 在插件设置中输入您的API Key
 
-### 2. API Base URL
-- OpenAI: `https://api.openai.com/v1`
-- Claude: `https://api.anthropic.com`
-- 通义千问: `https://dashscope.aliyuncs.com`
+### 3. API Base URL
+- 选择提供商后会自动填写
+- 也可以手动修改为自定义地址
+- 支持代理服务器地址
 
-### 3. 模型选择
-- GPT-3.5 Turbo
-- GPT-4
-- GPT-4 Turbo
-- Claude 3 Sonnet
-- Claude 3 Opus
-- 通义千问 Turbo
+### 4. 模型选择
+- 选择提供商后会自动更新可用模型列表
+- 支持自定义模型名称（选择"自定义"提供商时）
 
-### 4. 自定义提示词
+### 5. 自定义提示词
 默认提示词：
 ```
 你是一个加密货币和web3专家，拥有丰富的Web3项目经验，精通加密货币交易，历经多年牛熊，对加密货币行业、金融市场、人性心理具有深刻洞见。

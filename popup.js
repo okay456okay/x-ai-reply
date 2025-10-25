@@ -3,6 +3,86 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('configForm');
     const saveBtn = document.getElementById('saveBtn');
     const status = document.getElementById('status');
+    const providerSelect = document.getElementById('provider');
+    const apiBaseInput = document.getElementById('apiBase');
+    const modelSelect = document.getElementById('model');
+    const customModelGroup = document.getElementById('customModelGroup');
+    const customModelInput = document.getElementById('customModel');
+    
+    // AI提供商配置
+    const providerConfigs = {
+        openai: {
+            apiBase: 'https://api.openai.com/v1',
+            models: [
+                { value: 'gpt-3.5-turbo', text: 'GPT-3.5 Turbo' },
+                { value: 'gpt-4', text: 'GPT-4' },
+                { value: 'gpt-4-turbo', text: 'GPT-4 Turbo' },
+                { value: 'gpt-4o', text: 'GPT-4o' },
+                { value: 'gpt-4o-mini', text: 'GPT-4o Mini' }
+            ]
+        },
+        claude: {
+            apiBase: 'https://api.anthropic.com',
+            models: [
+                { value: 'claude-3-sonnet-20240229', text: 'Claude 3 Sonnet' },
+                { value: 'claude-3-opus-20240229', text: 'Claude 3 Opus' },
+                { value: 'claude-3-haiku-20240307', text: 'Claude 3 Haiku' },
+                { value: 'claude-3-5-sonnet-20241022', text: 'Claude 3.5 Sonnet' }
+            ]
+        },
+        grok: {
+            apiBase: 'https://api.x.ai/v1',
+            models: [
+                { value: 'grok-beta', text: 'Grok Beta' },
+                { value: 'grok-2', text: 'Grok-2' }
+            ]
+        },
+        gemini: {
+            apiBase: 'https://generativelanguage.googleapis.com/v1beta',
+            models: [
+                { value: 'gemini-pro', text: 'Gemini Pro' },
+                { value: 'gemini-pro-vision', text: 'Gemini Pro Vision' },
+                { value: 'gemini-1.5-pro', text: 'Gemini 1.5 Pro' },
+                { value: 'gemini-1.5-flash', text: 'Gemini 1.5 Flash' }
+            ]
+        },
+        deepseek: {
+            apiBase: 'https://api.deepseek.com/v1',
+            models: [
+                { value: 'deepseek-chat', text: 'DeepSeek Chat' },
+                { value: 'deepseek-coder', text: 'DeepSeek Coder' },
+                { value: 'deepseek-reasoner', text: 'DeepSeek Reasoner' }
+            ]
+        },
+        kimi: {
+            apiBase: 'https://api.moonshot.cn/v1',
+            models: [
+                { value: 'moonshot-v1-8k', text: 'Kimi 8K' },
+                { value: 'moonshot-v1-32k', text: 'Kimi 32K' },
+                { value: 'moonshot-v1-128k', text: 'Kimi 128K' }
+            ]
+        },
+        doubao: {
+            apiBase: 'https://ark.cn-beijing.volces.com/api/v3',
+            models: [
+                { value: 'ep-20241204100745-123456', text: '豆包 Pro' },
+                { value: 'ep-20241204100745-789012', text: '豆包 Lite' }
+            ]
+        },
+        qwen: {
+            apiBase: 'https://dashscope.aliyuncs.com/api/v1',
+            models: [
+                { value: 'qwen-turbo', text: '通义千问 Turbo' },
+                { value: 'qwen-plus', text: '通义千问 Plus' },
+                { value: 'qwen-max', text: '通义千问 Max' },
+                { value: 'qwen2.5-72b-instruct', text: '通义千问 2.5 72B' }
+            ]
+        },
+        custom: {
+            apiBase: '',
+            models: []
+        }
+    };
     
     // 默认提示词
     const defaultPrompt = `你是一个加密货币和web3专家，拥有丰富的Web3项目经验，精通加密货币交易，历经多年牛熊，对加密货币行业、金融市场、人性心理具有深刻洞见。
@@ -19,6 +99,11 @@ document.addEventListener('DOMContentLoaded', function() {
     // 加载保存的配置
     loadConfig();
     
+    // 监听提供商变化
+    providerSelect.addEventListener('change', function() {
+        updateProviderConfig();
+    });
+    
     // 保存配置
     form.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -28,16 +113,35 @@ document.addEventListener('DOMContentLoaded', function() {
     async function loadConfig() {
         try {
             const result = await chrome.storage.sync.get([
+                'provider',
                 'apiKey', 
                 'apiBase', 
                 'model', 
+                'customModel',
                 'prompt'
             ]);
             
+            const provider = result.provider || 'openai';
+            providerSelect.value = provider;
+            
             document.getElementById('apiKey').value = result.apiKey || '';
-            document.getElementById('apiBase').value = result.apiBase || 'https://api.openai.com/v1';
-            document.getElementById('model').value = result.model || 'gpt-3.5-turbo';
+            document.getElementById('apiBase').value = result.apiBase || providerConfigs[provider].apiBase;
+            document.getElementById('customModel').value = result.customModel || '';
+            
+            // 更新模型列表
+            updateModelList(provider);
+            
+            // 设置选中的模型
+            if (result.model) {
+                modelSelect.value = result.model;
+            } else if (providerConfigs[provider].models.length > 0) {
+                modelSelect.value = providerConfigs[provider].models[0].value;
+            }
+            
             document.getElementById('prompt').value = result.prompt || defaultPrompt;
+            
+            // 更新UI状态
+            updateProviderConfig();
             
             console.log('配置加载成功:', result);
         } catch (error) {
@@ -46,10 +150,51 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
+    function updateProviderConfig() {
+        const provider = providerSelect.value;
+        const config = providerConfigs[provider];
+        
+        // 更新API Base
+        if (config.apiBase) {
+            apiBaseInput.value = config.apiBase;
+        }
+        
+        // 更新模型列表
+        updateModelList(provider);
+        
+        // 显示/隐藏自定义模型输入
+        if (provider === 'custom') {
+            customModelGroup.style.display = 'block';
+            modelSelect.style.display = 'none';
+        } else {
+            customModelGroup.style.display = 'none';
+            modelSelect.style.display = 'block';
+        }
+    }
+    
+    function updateModelList(provider) {
+        const config = providerConfigs[provider];
+        
+        // 清空现有选项
+        modelSelect.innerHTML = '';
+        
+        // 添加新选项
+        config.models.forEach(model => {
+            const option = document.createElement('option');
+            option.value = model.value;
+            option.textContent = model.text;
+            modelSelect.appendChild(option);
+        });
+    }
+    
     async function saveConfig() {
+        const provider = providerSelect.value;
         const apiKey = document.getElementById('apiKey').value.trim();
         const apiBase = document.getElementById('apiBase').value.trim();
-        const model = document.getElementById('model').value;
+        const model = provider === 'custom' ? 
+            document.getElementById('customModel').value.trim() : 
+            document.getElementById('model').value;
+        const customModel = document.getElementById('customModel').value.trim();
         const prompt = document.getElementById('prompt').value.trim();
         
         // 验证必填字段
@@ -63,6 +208,11 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         
+        if (!model) {
+            showStatus('请选择或输入模型名称', 'error');
+            return;
+        }
+        
         if (!prompt) {
             showStatus('请输入提示词', 'error');
             return;
@@ -73,9 +223,11 @@ document.addEventListener('DOMContentLoaded', function() {
             saveBtn.textContent = '保存中...';
             
             await chrome.storage.sync.set({
+                provider: provider,
                 apiKey: apiKey,
                 apiBase: apiBase,
                 model: model,
+                customModel: customModel,
                 prompt: prompt
             });
             
