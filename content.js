@@ -3,7 +3,6 @@ class XAIReplyGenerator {
     constructor() {
         this.isGenerating = false;
         this.config = null;
-        this.triggerMode = 'manual'; // 'manual' 或 'auto'
         this.replyCount = 10; // 默认回复数量
         this.init();
     }
@@ -15,7 +14,6 @@ class XAIReplyGenerator {
         // 检查是否在帖子页面
         if (this.isPostPage()) {
             this.createFloatingButton();
-            this.setupAutoTrigger();
         }
         
         // 监听配置更新
@@ -36,12 +34,10 @@ class XAIReplyGenerator {
                 'apiBase', 
                 'model', 
                 'prompt',
-                'triggerMode',
                 'replyCount'
             ]);
             
             this.config = result;
-            this.triggerMode = result.triggerMode || 'manual';
             this.replyCount = result.replyCount || 10;
         } catch (error) {
             console.error('加载配置失败:', error);
@@ -66,15 +62,12 @@ class XAIReplyGenerator {
         button.innerHTML = `
             <div class="ai-btn-icon">🤖</div>
             <div class="ai-btn-text">AI回复</div>
-            <div class="ai-mode-indicator">${this.triggerMode === 'auto' ? 'AUTO' : 'MANUAL'}</div>
         `;
         
-        // 添加点击事件（仅在手动模式下）
-        if (this.triggerMode === 'manual') {
-            button.addEventListener('click', () => {
-                this.generateReply();
-            });
-        }
+        // 添加点击事件
+        button.addEventListener('click', () => {
+            this.generateReply();
+        });
         
         // 添加拖拽功能
         this.makeDraggable(button);
@@ -163,42 +156,6 @@ class XAIReplyGenerator {
         }
     }
     
-    setupAutoTrigger() {
-        if (this.triggerMode !== 'auto') {
-            return;
-        }
-        
-        
-        // 监听回复按钮点击
-        document.addEventListener('click', (e) => {
-            // 检查是否点击了回复按钮
-            const replyButton = e.target.closest('[data-testid="reply"]');
-            if (replyButton) {
-                setTimeout(() => {
-                    this.checkAndTriggerAutoReply();
-                }, 1000); // 等待回复框出现
-            }
-        });
-        
-        // 监听文本框焦点事件
-        document.addEventListener('focusin', (e) => {
-            if (this.isReplyTextBox(e.target)) {
-                setTimeout(() => {
-                    this.checkAndTriggerAutoReply();
-                }, 500);
-            }
-        });
-        
-        // 监听compose页面的文本框点击
-        document.addEventListener('click', (e) => {
-            if (this.isReplyTextBox(e.target)) {
-                setTimeout(() => {
-                    this.checkAndTriggerAutoReply();
-                }, 500);
-            }
-        });
-    }
-    
     isReplyTextBox(element) {
         const textBoxSelectors = [
             '[data-testid="tweetTextarea_0"]',
@@ -228,20 +185,6 @@ class XAIReplyGenerator {
         }
         
         return false;
-    }
-    
-    async checkAndTriggerAutoReply() {
-        if (this.isGenerating) {
-            return;
-        }
-        
-        // 检查是否已经有内容
-        const textBox = this.findReplyTextBox();
-        if (textBox && this.hasTextContent(textBox)) {
-            return;
-        }
-        
-        await this.generateReply();
     }
     
     findReplyTextBox() {
@@ -274,28 +217,6 @@ class XAIReplyGenerator {
         return null;
     }
     
-    hasTextContent(element) {
-        if (element.tagName === 'TEXTAREA') {
-            return element.value.trim().length > 0;
-        } else if (element.contentEditable === 'true' || element.getAttribute('contenteditable') === 'true') {
-            // 检查Draft.js编辑器的内容
-            const textContent = element.textContent.trim();
-            const innerHTML = element.innerHTML.trim();
-            
-            // 如果只有<br>标签或空内容，认为没有内容
-            if (textContent === '' || textContent === '\n' || innerHTML === '<br>' || innerHTML === '<br data-text="true">') {
-                return false;
-            }
-            
-            return textContent.length > 0;
-        } else if (element.hasAttribute('data-contents')) {
-            // Draft.js内容区域
-            const textContent = element.textContent.trim();
-            return textContent.length > 0 && textContent !== '\n';
-        }
-        return false;
-    }
-    
     observePageChanges() {
         // 监听URL变化（SPA路由）
         let lastUrl = location.href;
@@ -308,7 +229,6 @@ class XAIReplyGenerator {
                 setTimeout(() => {
                     if (this.isPostPage()) {
                         this.createFloatingButton();
-                        this.setupAutoTrigger();
                     } else {
                         const existingBtn = document.getElementById('x-ai-reply-btn');
                         if (existingBtn) {
@@ -353,7 +273,7 @@ class XAIReplyGenerator {
             });
             
             if (response.success) {
-                await this.showGeneratedReply(response.reply);
+                this.showGeneratedReply(response.reply);
             } else {
                 throw new Error(response.error || '生成回复失败');
             }
@@ -478,9 +398,9 @@ class XAIReplyGenerator {
         }
     }
     
-    async showGeneratedReply(reply) {
+    showGeneratedReply(reply) {
         // 尝试自动填写到回复文本框
-        const filled = await this.fillReplyToTextBox(reply);
+        const filled = this.fillReplyToTextBox(reply);
         
         // 创建模态框显示生成的回复
         const modal = document.createElement('div');
@@ -525,8 +445,8 @@ class XAIReplyGenerator {
         // 手动填写按钮
         const fillBtn = modal.querySelector('.ai-btn-fill');
         if (fillBtn) {
-        fillBtn.addEventListener('click', async () => {
-            const success = await this.fillReplyToTextBox(reply);
+        fillBtn.addEventListener('click', () => {
+            const success = this.fillReplyToTextBox(reply);
             if (success) {
                 fillBtn.textContent = '✅ 已填写';
                 fillBtn.disabled = true;
@@ -546,7 +466,7 @@ class XAIReplyGenerator {
         });
     }
     
-    async fillReplyToTextBox(reply) {
+    fillReplyToTextBox(reply) {
         // 查找回复文本框的多种可能选择器
         const textBoxSelectors = [
             '[data-testid="tweetTextarea_0"]', // 主要回复文本框
@@ -576,13 +496,15 @@ class XAIReplyGenerator {
         }
         
         try {
-            // 使用更安全的方法填充Draft.js编辑器
-            if (textBox.contentEditable === 'true' || textBox.getAttribute('contenteditable') === 'true') {
-                // Draft.js编辑器 - 使用剪贴板方式
-                this.fillDraftEditorSafe(textBox, reply);
-            } else if (textBox.tagName === 'TEXTAREA') {
+            // 使用简单的方法填充
+            if (textBox.tagName === 'TEXTAREA') {
                 // 普通textarea
                 textBox.value = reply;
+                textBox.dispatchEvent(new Event('input', { bubbles: true }));
+                textBox.dispatchEvent(new Event('change', { bubbles: true }));
+            } else if (textBox.contentEditable === 'true' || textBox.getAttribute('contenteditable') === 'true') {
+                // Draft.js编辑器 - 使用简单方法
+                textBox.textContent = reply;
                 textBox.dispatchEvent(new Event('input', { bubbles: true }));
                 textBox.dispatchEvent(new Event('change', { bubbles: true }));
             } else if (textBox.hasAttribute('data-contents')) {
@@ -602,170 +524,11 @@ class XAIReplyGenerator {
             // 聚焦到文本框
             textBox.focus();
             
-            // 触发一些额外的事件以确保X检测到变化
-            textBox.dispatchEvent(new Event('blur', { bubbles: true }));
-            textBox.dispatchEvent(new Event('focus', { bubbles: true }));
-            
             return true;
             
         } catch (error) {
             console.error('填写回复失败:', error);
             return false;
-        }
-    }
-    
-    fillDraftEditor(editor, text) {
-        try {
-            // 聚焦到编辑器
-            editor.focus();
-            
-            // 等待一下确保焦点设置完成
-            setTimeout(() => {
-                try {
-                    // 选择所有内容
-                    const selection = window.getSelection();
-                    const range = document.createRange();
-                    range.selectNodeContents(editor);
-                    selection.removeAllRanges();
-                    selection.addRange(range);
-                    
-                    // 删除选中的内容
-                    document.execCommand('delete', false);
-                    
-                    // 等待删除完成
-                    setTimeout(() => {
-                        try {
-                            // 插入新文本
-                            document.execCommand('insertText', false, text);
-                            
-                            // 触发必要的事件
-                            editor.dispatchEvent(new Event('input', { bubbles: true }));
-                            editor.dispatchEvent(new Event('change', { bubbles: true }));
-                            
-                            // 清除选择
-                            selection.removeAllRanges();
-                            
-                        } catch (error) {
-                            console.error('插入文本失败:', error);
-                            this.fallbackFill(editor, text);
-                        }
-                    }, 50);
-                    
-                } catch (error) {
-                    console.error('选择内容失败:', error);
-                    this.fallbackFill(editor, text);
-                }
-            }, 100);
-            
-        } catch (error) {
-            console.error('Draft.js编辑器填充失败:', error);
-            this.fallbackFill(editor, text);
-        }
-    }
-    
-    fallbackFill(editor, text) {
-        try {
-            // 尝试模拟键盘输入
-            this.simulateKeyboardInput(editor, text);
-        } catch (error) {
-            console.error('模拟键盘输入失败:', error);
-            // 最后的降级方法
-            editor.textContent = text;
-            editor.dispatchEvent(new Event('input', { bubbles: true }));
-            editor.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-    }
-    
-    simulateKeyboardInput(editor, text) {
-        // 聚焦到编辑器
-        editor.focus();
-        
-        // 模拟逐个字符输入
-        let index = 0;
-        const inputChar = () => {
-            if (index < text.length) {
-                const char = text[index];
-                
-                // 模拟键盘事件
-                const keydownEvent = new KeyboardEvent('keydown', {
-                    key: char,
-                    code: `Key${char.toUpperCase()}`,
-                    bubbles: true,
-                    cancelable: true
-                });
-                
-                const keyupEvent = new KeyboardEvent('keyup', {
-                    key: char,
-                    code: `Key${char.toUpperCase()}`,
-                    bubbles: true,
-                    cancelable: true
-                });
-                
-                const inputEvent = new Event('input', { bubbles: true });
-                
-                editor.dispatchEvent(keydownEvent);
-                editor.dispatchEvent(inputEvent);
-                editor.dispatchEvent(keyupEvent);
-                
-                index++;
-                setTimeout(inputChar, 10); // 10ms间隔
-            } else {
-                // 输入完成，触发change事件
-                editor.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-        };
-        
-        inputChar();
-    }
-    
-    async fillDraftEditorSafe(editor, text) {
-        try {
-            // 聚焦到编辑器
-            editor.focus();
-            
-            // 等待一下确保焦点设置完成
-            await new Promise(resolve => setTimeout(resolve, 100));
-            
-            // 选择所有内容
-            const selection = window.getSelection();
-            const range = document.createRange();
-            range.selectNodeContents(editor);
-            selection.removeAllRanges();
-            selection.addRange(range);
-            
-            // 使用剪贴板API
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                try {
-                    await navigator.clipboard.writeText(text);
-                    document.execCommand('paste');
-                    
-                    // 触发必要的事件
-                    editor.dispatchEvent(new Event('input', { bubbles: true }));
-                    editor.dispatchEvent(new Event('change', { bubbles: true }));
-                    
-                    // 清除选择
-                    selection.removeAllRanges();
-                    return;
-                } catch (clipboardError) {
-                    console.error('剪贴板操作失败:', clipboardError);
-                }
-            }
-            
-            // 降级到execCommand
-            document.execCommand('delete', false);
-            await new Promise(resolve => setTimeout(resolve, 50));
-            document.execCommand('insertText', false, text);
-            
-            // 触发必要的事件
-            editor.dispatchEvent(new Event('input', { bubbles: true }));
-            editor.dispatchEvent(new Event('change', { bubbles: true }));
-            
-            // 清除选择
-            selection.removeAllRanges();
-            
-        } catch (error) {
-            console.error('安全填充失败:', error);
-            this.fallbackFill(editor, text);
         }
     }
     
