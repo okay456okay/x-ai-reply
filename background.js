@@ -5,8 +5,6 @@ class AIAPIService {
     }
     
     init() {
-        console.log('AI API Service 初始化');
-        
         // 监听来自content script的消息
         chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             this.handleMessage(message, sender, sendResponse);
@@ -32,25 +30,13 @@ class AIAPIService {
     }
     
     async generateReply(postData, config) {
-        console.log('🤖 开始生成AI回复...');
-        console.log('📊 配置信息:', {
-            provider: config.provider || 'unknown',
-            model: config.model,
-            apiBase: config.apiBase,
-            promptLength: config.prompt?.length || 0
-        });
         
         try {
             // 构建提示词
             const prompt = this.buildPrompt(postData, config.prompt);
-            console.log('📝 构建的提示词长度:', prompt.length);
-            console.log('📝 提示词预览:', prompt.substring(0, 200) + '...');
             
             // 调用AI API
-            console.log('🚀 开始调用AI API...');
             const reply = await this.callAIAPI(prompt, config);
-            console.log('✅ AI回复生成成功，长度:', reply.length);
-            console.log('📝 回复预览:', reply.substring(0, 100) + '...');
             
             return reply;
             
@@ -91,19 +77,10 @@ class AIAPIService {
     async callAIAPI(prompt, config) {
         const { apiKey, apiBase, model } = config;
         
-        console.log('🔧 检测API提供商...');
-        console.log('🔗 API Base:', apiBase);
-        console.log('🤖 模型:', model);
         
         // 根据不同的API提供商构建请求
         const requestData = await this.buildRequestData(prompt, model, apiBase, apiKey);
         
-        console.log('📤 发送API请求:', {
-            url: requestData.url,
-            method: 'POST',
-            headers: Object.keys(requestData.headers),
-            bodySize: JSON.stringify(requestData.body).length
-        });
         
         const startTime = Date.now();
         
@@ -117,8 +94,6 @@ class AIAPIService {
             const endTime = Date.now();
             const duration = endTime - startTime;
             
-            console.log(`⏱️ API请求耗时: ${duration}ms`);
-            console.log('📥 响应状态:', response.status, response.statusText);
             
             if (!response.ok) {
                 const errorText = await response.text();
@@ -131,10 +106,8 @@ class AIAPIService {
             }
             
             const result = await response.json();
-            console.log('📥 API响应结构:', Object.keys(result));
             
             const reply = this.extractReply(result, apiBase);
-            console.log('✅ 成功提取回复，长度:', reply.length);
             
             return reply;
             
