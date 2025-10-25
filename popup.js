@@ -118,7 +118,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 'apiBase', 
                 'model', 
                 'customModel',
-                'prompt'
+                'prompt',
+                'triggerMode',
+                'replyCount'
             ]);
             
             const provider = result.provider || 'openai';
@@ -127,6 +129,8 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('apiKey').value = result.apiKey || '';
             document.getElementById('apiBase').value = result.apiBase || providerConfigs[provider].apiBase;
             document.getElementById('customModel').value = result.customModel || '';
+            document.getElementById('triggerMode').value = result.triggerMode || 'manual';
+            document.getElementById('replyCount').value = result.replyCount || 10;
             
             // 更新模型列表
             updateModelList(provider);
@@ -195,6 +199,8 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('customModel').value.trim() : 
             document.getElementById('model').value;
         const customModel = document.getElementById('customModel').value.trim();
+        const triggerMode = document.getElementById('triggerMode').value;
+        const replyCount = parseInt(document.getElementById('replyCount').value) || 10;
         const prompt = document.getElementById('prompt').value.trim();
         
         // 验证必填字段
@@ -228,6 +234,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 apiBase: apiBase,
                 model: model,
                 customModel: customModel,
+                triggerMode: triggerMode,
+                replyCount: replyCount,
                 prompt: prompt
             });
             

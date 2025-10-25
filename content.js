@@ -3,6 +3,8 @@ class XAIReplyGenerator {
     constructor() {
         this.isGenerating = false;
         this.config = null;
+        this.triggerMode = 'manual'; // 'manual' 或 'auto'
+        this.replyCount = 10; // 默认回复数量
         this.init();
     }
     
@@ -15,6 +17,7 @@ class XAIReplyGenerator {
         // 检查是否在帖子页面
         if (this.isPostPage()) {
             this.createFloatingButton();
+            this.setupAutoTrigger();
         }
         
         // 监听配置更新
@@ -34,11 +37,16 @@ class XAIReplyGenerator {
                 'apiKey', 
                 'apiBase', 
                 'model', 
-                'prompt'
+                'prompt',
+                'triggerMode',
+                'replyCount'
             ]);
             
             this.config = result;
+            this.triggerMode = result.triggerMode || 'manual';
+            this.replyCount = result.replyCount || 10;
             console.log('配置加载完成:', this.config);
+            console.log('触发模式:', this.triggerMode, '回复数量:', this.replyCount);
         } catch (error) {
             console.error('加载配置失败:', error);
         }
@@ -62,17 +70,116 @@ class XAIReplyGenerator {
         button.innerHTML = `
             <div class="ai-btn-icon">🤖</div>
             <div class="ai-btn-text">AI回复</div>
+            <div class="ai-mode-indicator">${this.triggerMode === 'auto' ? 'AUTO' : 'MANUAL'}</div>
         `;
         
-        // 添加点击事件
-        button.addEventListener('click', () => {
-            this.generateReply();
-        });
+        // 添加点击事件（仅在手动模式下）
+        if (this.triggerMode === 'manual') {
+            button.addEventListener('click', () => {
+                this.generateReply();
+            });
+        }
         
         // 添加到页面
         document.body.appendChild(button);
         
-        console.log('浮动按钮已创建');
+        console.log(`浮动按钮已创建，模式: ${this.triggerMode}`);
+    }
+    
+    setupAutoTrigger() {
+        if (this.triggerMode !== 'auto') {
+            return;
+        }
+        
+        console.log('设置自动触发模式');
+        
+        // 监听回复按钮点击
+        document.addEventListener('click', (e) => {
+            // 检查是否点击了回复按钮
+            const replyButton = e.target.closest('[data-testid="reply"]');
+            if (replyButton) {
+                console.log('检测到回复按钮点击');
+                setTimeout(() => {
+                    this.checkAndTriggerAutoReply();
+                }, 1000); // 等待回复框出现
+            }
+        });
+        
+        // 监听文本框焦点事件
+        document.addEventListener('focusin', (e) => {
+            if (this.isReplyTextBox(e.target)) {
+                console.log('检测到回复文本框获得焦点');
+                setTimeout(() => {
+                    this.checkAndTriggerAutoReply();
+                }, 500);
+            }
+        });
+    }
+    
+    isReplyTextBox(element) {
+        const textBoxSelectors = [
+            '[data-testid="tweetTextarea_0"]',
+            '[data-testid="tweetTextarea_1"]',
+            '[data-testid="tweetTextarea_2"]',
+            '[aria-label*="Tweet text"]',
+            '[aria-label*="Post text"]',
+            '[placeholder*="Tweet"]',
+            '[placeholder*="Post"]',
+            '.public-DraftEditor-content',
+            '[contenteditable="true"]',
+            'div[role="textbox"]'
+        ];
+        
+        return textBoxSelectors.some(selector => element.matches(selector));
+    }
+    
+    async checkAndTriggerAutoReply() {
+        if (this.isGenerating) {
+            console.log('正在生成中，跳过自动触发');
+            return;
+        }
+        
+        // 检查是否已经有内容
+        const textBox = this.findReplyTextBox();
+        if (textBox && this.hasTextContent(textBox)) {
+            console.log('文本框已有内容，跳过自动触发');
+            return;
+        }
+        
+        console.log('触发自动生成回复');
+        await this.generateReply();
+    }
+    
+    findReplyTextBox() {
+        const textBoxSelectors = [
+            '[data-testid="tweetTextarea_0"]',
+            '[data-testid="tweetTextarea_1"]',
+            '[data-testid="tweetTextarea_2"]',
+            '[aria-label*="Tweet text"]',
+            '[aria-label*="Post text"]',
+            '[placeholder*="Tweet"]',
+            '[placeholder*="Post"]',
+            '.public-DraftEditor-content',
+            '[contenteditable="true"]',
+            'div[role="textbox"]'
+        ];
+        
+        for (const selector of textBoxSelectors) {
+            const element = document.querySelector(selector);
+            if (element) {
+                return element;
+            }
+        }
+        return null;
+    }
+    
+    hasTextContent(element) {
+        if (element.tagName === 'TEXTAREA') {
+            return element.value.trim().length > 0;
+        } else if (element.contentEditable === 'true' || element.getAttribute('contenteditable') === 'true') {
+            return element.textContent.trim().length > 0;
+        }
+        return false;
     }
     
     observePageChanges() {
@@ -225,7 +332,7 @@ class XAIReplyGenerator {
             this.showDebugInfo(`🔍 找到 ${replyElements.length} 个推文元素`);
             
             // 跳过第一个（主帖子）
-            for (let i = 1; i < Math.min(replyElements.length, 20); i++) {
+            for (let i = 1; i < Math.min(replyElements.length, this.replyCount + 1); i++) {
                 const replyElement = replyElements[i];
                 
                 const textElement = replyElement.querySelector('[data-testid="tweetText"]');
@@ -429,7 +536,7 @@ class XAIReplyGenerator {
         
         modal.querySelector('.ai-btn-copy').addEventListener('click', () => {
             navigator.clipboard.writeText(reply).then(() => {
-                alert('回复已复制到剪贴板');
+                this.showToast('回复已复制到剪贴板', 'success');
             });
         });
         
@@ -529,6 +636,38 @@ class XAIReplyGenerator {
             console.error('填写回复失败:', error);
             return false;
         }
+    }
+    
+    showToast(message, type = 'info') {
+        // 移除已存在的toast
+        const existingToast = document.getElementById('x-ai-toast');
+        if (existingToast) {
+            existingToast.remove();
+        }
+        
+        // 创建toast
+        const toast = document.createElement('div');
+        toast.id = 'x-ai-toast';
+        toast.className = `ai-toast ai-toast-${type}`;
+        toast.textContent = message;
+        
+        // 添加到页面
+        document.body.appendChild(toast);
+        
+        // 显示动画
+        setTimeout(() => {
+            toast.classList.add('ai-toast-show');
+        }, 100);
+        
+        // 3秒后自动隐藏
+        setTimeout(() => {
+            toast.classList.remove('ai-toast-show');
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.remove();
+                }
+            }, 300);
+        }, 3000);
     }
 }
 
