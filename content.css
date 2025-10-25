@@ -17,6 +17,7 @@
     transition: all 0.3s ease;
     color: white;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    user-select: none;
 }
 
 #x-ai-reply-btn:hover {

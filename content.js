@@ -54,7 +54,7 @@ class XAIReplyGenerator {
     
     isPostPage() {
         const url = window.location.href;
-        return url.includes('/status/') || url.includes('/i/status/');
+        return url.includes('/status/') || url.includes('/i/status/') || url.includes('/compose/post');
     }
     
     createFloatingButton() {
@@ -80,10 +80,94 @@ class XAIReplyGenerator {
             });
         }
         
+        // 添加拖拽功能
+        this.makeDraggable(button);
+        
         // 添加到页面
         document.body.appendChild(button);
         
         console.log(`浮动按钮已创建，模式: ${this.triggerMode}`);
+    }
+    
+    makeDraggable(element) {
+        let isDragging = false;
+        let startX, startY, startLeft, startTop;
+        
+        // 鼠标按下事件
+        element.addEventListener('mousedown', (e) => {
+            // 只在点击按钮图标区域时开始拖拽
+            if (e.target.classList.contains('ai-btn-icon') || e.target.classList.contains('ai-btn-text') || e.target.classList.contains('ai-mode-indicator')) {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                startLeft = parseInt(window.getComputedStyle(element).left, 10);
+                startTop = parseInt(window.getComputedStyle(element).top, 10);
+                
+                element.style.cursor = 'grabbing';
+                element.style.userSelect = 'none';
+                
+                e.preventDefault();
+            }
+        });
+        
+        // 鼠标移动事件
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const deltaX = e.clientX - startX;
+            const deltaY = e.clientY - startY;
+            
+            let newLeft = startLeft + deltaX;
+            let newTop = startTop + deltaY;
+            
+            // 限制在视窗范围内
+            const buttonRect = element.getBoundingClientRect();
+            const maxLeft = window.innerWidth - buttonRect.width;
+            const maxTop = window.innerHeight - buttonRect.height;
+            
+            newLeft = Math.max(0, Math.min(newLeft, maxLeft));
+            newTop = Math.max(0, Math.min(newTop, maxTop));
+            
+            element.style.left = newLeft + 'px';
+            element.style.top = newTop + 'px';
+            element.style.right = 'auto';
+            element.style.bottom = 'auto';
+        });
+        
+        // 鼠标释放事件
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                element.style.cursor = 'pointer';
+                element.style.userSelect = 'auto';
+                
+                // 保存位置到localStorage
+                const rect = element.getBoundingClientRect();
+                localStorage.setItem('x-ai-btn-position', JSON.stringify({
+                    left: rect.left,
+                    top: rect.top
+                }));
+            }
+        });
+        
+        // 加载保存的位置
+        this.loadButtonPosition(element);
+    }
+    
+    loadButtonPosition(element) {
+        try {
+            const savedPosition = localStorage.getItem('x-ai-btn-position');
+            if (savedPosition) {
+                const position = JSON.parse(savedPosition);
+                element.style.left = position.left + 'px';
+                element.style.top = position.top + 'px';
+                element.style.right = 'auto';
+                element.style.bottom = 'auto';
+                console.log('加载保存的按钮位置:', position);
+            }
+        } catch (error) {
+            console.error('加载按钮位置失败:', error);
+        }
     }
     
     setupAutoTrigger() {
@@ -98,7 +182,7 @@ class XAIReplyGenerator {
             // 检查是否点击了回复按钮
             const replyButton = e.target.closest('[data-testid="reply"]');
             if (replyButton) {
-                console.log('检测到回复按钮点击');
+                console.log('🔍 检测到回复按钮点击');
                 setTimeout(() => {
                     this.checkAndTriggerAutoReply();
                 }, 1000); // 等待回复框出现
@@ -107,8 +191,19 @@ class XAIReplyGenerator {
         
         // 监听文本框焦点事件
         document.addEventListener('focusin', (e) => {
+            console.log('🔍 焦点事件:', e.target);
             if (this.isReplyTextBox(e.target)) {
-                console.log('检测到回复文本框获得焦点');
+                console.log('🔍 检测到回复文本框获得焦点');
+                setTimeout(() => {
+                    this.checkAndTriggerAutoReply();
+                }, 500);
+            }
+        });
+        
+        // 监听compose页面的文本框点击
+        document.addEventListener('click', (e) => {
+            if (this.isReplyTextBox(e.target)) {
+                console.log('🔍 检测到回复文本框点击');
                 setTimeout(() => {
                     this.checkAndTriggerAutoReply();
                 }, 500);
@@ -130,7 +225,21 @@ class XAIReplyGenerator {
             'div[role="textbox"]'
         ];
         
-        return textBoxSelectors.some(selector => element.matches(selector));
+        // 检查元素本身
+        if (textBoxSelectors.some(selector => element.matches(selector))) {
+            return true;
+        }
+        
+        // 检查父元素
+        let parent = element.parentElement;
+        while (parent && parent !== document.body) {
+            if (textBoxSelectors.some(selector => parent.matches(selector))) {
+                return true;
+            }
+            parent = parent.parentElement;
+        }
+        
+        return false;
     }
     
     async checkAndTriggerAutoReply() {
@@ -167,9 +276,19 @@ class XAIReplyGenerator {
         for (const selector of textBoxSelectors) {
             const element = document.querySelector(selector);
             if (element) {
+                console.log(`找到回复文本框: ${selector}`);
                 return element;
             }
         }
+        
+        // 如果没找到，尝试查找Draft.js编辑器的内容区域
+        const draftContent = document.querySelector('[data-contents="true"]');
+        if (draftContent) {
+            console.log('找到Draft.js内容区域');
+            return draftContent;
+        }
+        
+        console.log('未找到回复文本框');
         return null;
     }
     
@@ -177,7 +296,20 @@ class XAIReplyGenerator {
         if (element.tagName === 'TEXTAREA') {
             return element.value.trim().length > 0;
         } else if (element.contentEditable === 'true' || element.getAttribute('contenteditable') === 'true') {
-            return element.textContent.trim().length > 0;
+            // 检查Draft.js编辑器的内容
+            const textContent = element.textContent.trim();
+            const innerHTML = element.innerHTML.trim();
+            
+            // 如果只有<br>标签或空内容，认为没有内容
+            if (textContent === '' || textContent === '\n' || innerHTML === '<br>' || innerHTML === '<br data-text="true">') {
+                return false;
+            }
+            
+            return textContent.length > 0;
+        } else if (element.hasAttribute('data-contents')) {
+            // Draft.js内容区域
+            const textContent = element.textContent.trim();
+            return textContent.length > 0 && textContent !== '\n';
         }
         return false;
     }
@@ -195,6 +327,7 @@ class XAIReplyGenerator {
                 setTimeout(() => {
                     if (this.isPostPage()) {
                         this.createFloatingButton();
+                        this.setupAutoTrigger();
                     } else {
                         const existingBtn = document.getElementById('x-ai-reply-btn');
                         if (existingBtn) {
@@ -606,12 +739,32 @@ class XAIReplyGenerator {
                 textBox.dispatchEvent(new Event('change', { bubbles: true }));
                 console.log('通过textarea填写成功');
             } else if (textBox.contentEditable === 'true' || textBox.getAttribute('contenteditable') === 'true') {
-                // 可编辑div
+                // Draft.js编辑器
+                console.log('检测到Draft.js编辑器，使用特殊方法填写');
+                
+                // 聚焦到编辑器
+                textBox.focus();
+                
+                // 清空现有内容
+                textBox.innerHTML = '';
+                
+                // 设置新内容
                 textBox.textContent = reply;
-                textBox.innerHTML = reply;
+                
+                // 触发必要的事件
                 textBox.dispatchEvent(new Event('input', { bubbles: true }));
                 textBox.dispatchEvent(new Event('change', { bubbles: true }));
-                console.log('通过contenteditable填写成功');
+                textBox.dispatchEvent(new Event('keydown', { key: 'Enter', bubbles: true }));
+                textBox.dispatchEvent(new Event('keyup', { key: 'Enter', bubbles: true }));
+                
+                console.log('通过Draft.js编辑器填写成功');
+            } else if (textBox.hasAttribute('data-contents')) {
+                // Draft.js内容区域
+                console.log('检测到Draft.js内容区域');
+                textBox.textContent = reply;
+                textBox.dispatchEvent(new Event('input', { bubbles: true }));
+                textBox.dispatchEvent(new Event('change', { bubbles: true }));
+                console.log('通过Draft.js内容区域填写成功');
             } else {
                 // 尝试直接设置值
                 textBox.value = reply;
