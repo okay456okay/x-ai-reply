@@ -1,0 +1,214 @@
+/* content.css - 页面样式 */
+#x-ai-reply-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #1da1f2, #1991db);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(29, 161, 242, 0.3);
+    z-index: 10000;
+    transition: all 0.3s ease;
+    color: white;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+#x-ai-reply-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 25px rgba(29, 161, 242, 0.4);
+}
+
+#x-ai-reply-btn.generating {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.ai-btn-icon {
+    font-size: 24px;
+    margin-bottom: 2px;
+}
+
+.ai-btn-text {
+    font-size: 10px;
+    font-weight: 500;
+    text-align: center;
+}
+
+/* 模态框样式 */
+#x-ai-reply-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10001;
+}
+
+.ai-modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.ai-modal-content {
+    background: white;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.ai-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e1e8ed;
+}
+
+.ai-modal-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #14171a;
+}
+
+.ai-modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #657786;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.ai-modal-close:hover {
+    background-color: #f7f9fa;
+}
+
+.ai-modal-body {
+    padding: 24px;
+    flex: 1;
+    overflow: hidden;
+}
+
+.ai-modal-body textarea {
+    width: 100%;
+    height: 200px;
+    border: 1px solid #e1e8ed;
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 16px;
+    line-height: 1.5;
+    resize: vertical;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    box-sizing: border-box;
+}
+
+.ai-modal-body textarea:focus {
+    outline: none;
+    border-color: #1da1f2;
+    box-shadow: 0 0 0 2px rgba(29, 161, 242, 0.1);
+}
+
+.ai-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 20px 24px;
+    border-top: 1px solid #e1e8ed;
+}
+
+.ai-btn-copy,
+.ai-btn-close {
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+}
+
+.ai-btn-copy {
+    background: #1da1f2;
+    color: white;
+}
+
+.ai-btn-copy:hover {
+    background: #1991db;
+}
+
+.ai-btn-close {
+    background: #f7f9fa;
+    color: #14171a;
+    border: 1px solid #e1e8ed;
+}
+
+.ai-btn-close:hover {
+    background: #e1e8ed;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    #x-ai-reply-btn {
+        width: 60px;
+        height: 60px;
+        bottom: 15px;
+        right: 15px;
+    }
+    
+    .ai-btn-icon {
+        font-size: 20px;
+    }
+    
+    .ai-btn-text {
+        font-size: 9px;
+    }
+    
+    .ai-modal-content {
+        margin: 10px;
+        max-height: 90vh;
+    }
+    
+    .ai-modal-header,
+    .ai-modal-body,
+    .ai-modal-footer {
+        padding: 16px;
+    }
+    
+    .ai-modal-body textarea {
+        height: 150px;
+        font-size: 14px;
+    }
+}
