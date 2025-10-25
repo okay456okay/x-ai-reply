@@ -411,10 +411,8 @@ class XAIReplyGenerator {
                     </div>
                     <div class="ai-modal-body">
                         <textarea readonly>${reply}</textarea>
-                        <div class="ai-info-msg">💡 请手动复制或点击"填写到文本框"按钮</div>
                     </div>
                     <div class="ai-modal-footer">
-                        <button class="ai-btn-fill">填写到文本框</button>
                         <button class="ai-btn-copy">复制回复</button>
                         <button class="ai-btn-close">关闭</button>
                     </div>
@@ -439,94 +437,12 @@ class XAIReplyGenerator {
             });
         });
         
-        // 手动填写按钮
-        const fillBtn = modal.querySelector('.ai-btn-fill');
-        if (fillBtn) {
-            fillBtn.addEventListener('click', () => {
-                const success = this.fillReplyToTextBox(reply);
-                if (success) {
-                    fillBtn.textContent = '✅ 已填写';
-                    fillBtn.disabled = true;
-                    modal.querySelector('.ai-info-msg').innerHTML = '✅ 回复已填写到文本框';
-                    modal.querySelector('.ai-info-msg').className = 'ai-success-msg';
-                } else {
-                    this.showToast('无法找到回复文本框，请手动复制', 'error');
-                }
-            });
-        }
-        
         // 点击遮罩层关闭
         modal.querySelector('.ai-modal-overlay').addEventListener('click', (e) => {
             if (e.target === e.currentTarget) {
                 modal.remove();
             }
         });
-    }
-    
-    fillReplyToTextBox(reply) {
-        // 查找回复文本框的多种可能选择器
-        const textBoxSelectors = [
-            '[data-testid="tweetTextarea_0"]', // 主要回复文本框
-            '[data-testid="tweetTextarea_1"]', // 备用回复文本框
-            '[data-testid="tweetTextarea_2"]', // 备用回复文本框
-            '[aria-label*="Tweet text"]', // 通过aria-label查找
-            '[aria-label*="Post text"]', // 通过aria-label查找
-            '[placeholder*="Tweet"]', // 通过placeholder查找
-            '[placeholder*="Post"]', // 通过placeholder查找
-            '.public-DraftEditor-content', // Draft.js编辑器
-            '[contenteditable="true"]', // 可编辑元素
-            'div[role="textbox"]' // 角色为textbox的div
-        ];
-        
-        let textBox = null;
-        
-        // 尝试各种选择器
-        for (const selector of textBoxSelectors) {
-            textBox = document.querySelector(selector);
-            if (textBox) {
-                break;
-            }
-        }
-        
-        if (!textBox) {
-            return false;
-        }
-        
-        try {
-            // 使用简单的方法填充
-            if (textBox.tagName === 'TEXTAREA') {
-                // 普通textarea
-                textBox.value = reply;
-                textBox.dispatchEvent(new Event('input', { bubbles: true }));
-                textBox.dispatchEvent(new Event('change', { bubbles: true }));
-            } else if (textBox.contentEditable === 'true' || textBox.getAttribute('contenteditable') === 'true') {
-                // Draft.js编辑器 - 使用简单方法
-                textBox.textContent = reply;
-                textBox.dispatchEvent(new Event('input', { bubbles: true }));
-                textBox.dispatchEvent(new Event('change', { bubbles: true }));
-            } else if (textBox.hasAttribute('data-contents')) {
-                // Draft.js内容区域
-                textBox.textContent = reply;
-                textBox.dispatchEvent(new Event('input', { bubbles: true }));
-                textBox.dispatchEvent(new Event('change', { bubbles: true }));
-            } else {
-                // 尝试直接设置值
-                textBox.value = reply;
-                textBox.textContent = reply;
-                textBox.innerHTML = reply;
-                textBox.dispatchEvent(new Event('input', { bubbles: true }));
-                textBox.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            
-            // 聚焦到文本框
-            textBox.focus();
-            
-            return true;
-            
-        } catch (error) {
-            console.error('填写回复失败:', error);
-            return false;
-        }
     }
     
     showToast(message, type = 'info') {

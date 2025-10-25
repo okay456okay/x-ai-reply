@@ -190,16 +190,6 @@
 
 
 /* 成功和警告消息样式 */
-.ai-info-msg {
-    background: #d1ecf1;
-    color: #0c5460;
-    border: 1px solid #bee5eb;
-    padding: 8px 12px;
-    border-radius: 6px;
-    font-size: 14px;
-    margin-top: 10px;
-}
-
 .ai-success-msg {
     background: #d4edda;
     color: #155724;
@@ -218,28 +208,6 @@
     border-radius: 6px;
     font-size: 14px;
     margin-top: 10px;
-}
-
-/* 填写按钮样式 */
-.ai-btn-fill {
-    background: #28a745;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.ai-btn-fill:hover {
-    background: #218838;
-}
-
-.ai-btn-fill:disabled {
-    background: #6c757d;
-    cursor: not-allowed;
 }
 
 /* Toast样式 */
