@@ -399,9 +399,6 @@ class XAIReplyGenerator {
     }
     
     showGeneratedReply(reply) {
-        // 尝试自动填写到回复文本框
-        const filled = this.fillReplyToTextBox(reply);
-        
         // 创建模态框显示生成的回复
         const modal = document.createElement('div');
         modal.id = 'x-ai-reply-modal';
@@ -414,10 +411,10 @@ class XAIReplyGenerator {
                     </div>
                     <div class="ai-modal-body">
                         <textarea readonly>${reply}</textarea>
-                        ${filled ? '<div class="ai-success-msg">✅ 回复已自动填写到文本框</div>' : '<div class="ai-warning-msg">⚠️ 无法自动填写，请手动复制</div>'}
+                        <div class="ai-info-msg">💡 请手动复制或点击"填写到文本框"按钮</div>
                     </div>
                     <div class="ai-modal-footer">
-                        <button class="ai-btn-fill" ${filled ? 'style="display:none"' : ''}>填写到文本框</button>
+                        <button class="ai-btn-fill">填写到文本框</button>
                         <button class="ai-btn-copy">复制回复</button>
                         <button class="ai-btn-close">关闭</button>
                     </div>
@@ -445,17 +442,17 @@ class XAIReplyGenerator {
         // 手动填写按钮
         const fillBtn = modal.querySelector('.ai-btn-fill');
         if (fillBtn) {
-        fillBtn.addEventListener('click', () => {
-            const success = this.fillReplyToTextBox(reply);
-            if (success) {
-                fillBtn.textContent = '✅ 已填写';
-                fillBtn.disabled = true;
-                modal.querySelector('.ai-warning-msg').innerHTML = '✅ 回复已填写到文本框';
-                modal.querySelector('.ai-warning-msg').className = 'ai-success-msg';
-            } else {
-                alert('无法找到回复文本框，请手动复制');
-            }
-        });
+            fillBtn.addEventListener('click', () => {
+                const success = this.fillReplyToTextBox(reply);
+                if (success) {
+                    fillBtn.textContent = '✅ 已填写';
+                    fillBtn.disabled = true;
+                    modal.querySelector('.ai-info-msg').innerHTML = '✅ 回复已填写到文本框';
+                    modal.querySelector('.ai-info-msg').className = 'ai-success-msg';
+                } else {
+                    this.showToast('无法找到回复文本框，请手动复制', 'error');
+                }
+            });
         }
         
         // 点击遮罩层关闭
